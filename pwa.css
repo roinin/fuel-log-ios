@@ -25,3 +25,11 @@ html.pwa .donate-sheet{padding-bottom:env(safe-area-inset-bottom)}
   flex:0 0 auto;border:0;background:transparent;color:var(--muted);
   font-size:20px;line-height:1;padding:0 2px;cursor:pointer;
 }
+
+/* Отчёт для печати (FL.pwaPrint): на экране скрыт, на печати — только он. */
+#pwaPrint{display:none}
+@media print{
+  html.pwa:has(#pwaPrint),html.pwa:has(#pwaPrint) body{background:#fff!important;height:auto!important;overflow:visible!important}
+  html.pwa body:has(> #pwaPrint) > *:not(#pwaPrint){display:none!important}
+  html.pwa #pwaPrint{display:block!important;color:#111}
+}
