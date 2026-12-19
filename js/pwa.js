@@ -80,30 +80,29 @@ window.FL = window.FL || {};
     return true;
   };
 
-  /* ---- PDF-отчёт: печать из скрытого фрейма ----
-     window.open в режиме «экран Домой» открывает пустую вкладку без печати,
-     поэтому отчёт печатается из фрейма. В диалоге печати iOS жест «раздвинуть»
-     на превью открывает PDF, который можно сохранить или отправить. */
+  /* ---- PDF-отчёт: печать из самой страницы ----
+     window.open в режиме «экран Домой» ненадёжен, а печать из фрейма на iOS
+     выводит страницу-владельца. Поэтому отчёт кладётся в эту же страницу
+     (Shadow DOM — стили не смешиваются) и виден только на печати, см. pwa.css. */
   FL.pwaPrint = function(html){
-    if(!isIOS) return false;
+    if(!isIOS || typeof window.print !== "function") return false;
     try{
-      var old = document.getElementById("pwaPrintFrame");
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var css = [].map.call(doc.querySelectorAll("style"), function(s){ return s.textContent; }).join("\n");
+      var old = document.getElementById("pwaPrint");
       if(old) old.remove();
-      var f = document.createElement("iframe");
-      f.id = "pwaPrintFrame";
-      f.setAttribute("aria-hidden", "true");
-      f.style.cssText = "position:fixed;width:1px;height:1px;left:-10px;top:-10px;border:0;opacity:0";
-      f.onload = function(){
-        setTimeout(function(){
-          try{ f.contentWindow.focus(); f.contentWindow.print(); }
-          catch(err){
-            log("E", "print: " + err);
-            FL.pwaSave("fuel-log-report.html", html, "text/html");
-          }
-        }, 300);
-      };
-      f.srcdoc = html;
-      document.body.appendChild(f);
+      var host = document.createElement("div");
+      host.id = "pwaPrint";
+      var root = host.attachShadow({mode: "open"});
+      var style = document.createElement("style");
+      style.textContent = css.replace(/(^|[},\s])body(?=\s*[{,])/g, "$1.report-body");
+      var body = document.createElement("div");
+      body.className = "report-body";
+      while(doc.body.firstChild) body.appendChild(doc.body.firstChild);
+      root.appendChild(style);
+      root.appendChild(body);
+      document.body.appendChild(host);
+      window.print();
       return true;
     }catch(err){
       log("E", "print: " + err);
