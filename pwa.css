@@ -1,0 +1,27 @@
+/* pwa.css — правки для веб-сборки на iPhone (экран «Домой»).
+   Вырез и полоска «домой» внизу экрана: плавающие элементы поднимаются над ней. */
+html.pwa body{
+  padding-left:env(safe-area-inset-left);
+  padding-right:env(safe-area-inset-right);
+  -webkit-text-size-adjust:100%;
+}
+html.pwa .fab{bottom:calc(20px + env(safe-area-inset-bottom))}
+html.pwa .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+html.pwa .screen{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+html.pwa .col-main > .donate-foot{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+html.pwa .donate-sheet{padding-bottom:env(safe-area-inset-bottom)}
+
+/* Подсказка «Установите на iPhone» — только в Safari, не в установленном приложении. */
+.pwa-hint{
+  display:flex;align-items:flex-start;gap:10px;
+  margin:10px 12px 0;padding:10px 12px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--line);color:var(--ink);
+  font-size:13px;line-height:1.4;
+}
+.pwa-hint-text{flex:1}
+.pwa-share{display:inline-block;width:16px;height:16px;vertical-align:-3px;color:var(--amber)}
+.pwa-share svg{width:16px;height:16px}
+.pwa-hint-close{
+  flex:0 0 auto;border:0;background:transparent;color:var(--muted);
+  font-size:20px;line-height:1;padding:0 2px;cursor:pointer;
+}

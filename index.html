@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Веб-сборка для iPhone (pwa/build_pwa.py). Сеть не используется: все файлы кэширует sw.js, журнал хранится на устройстве. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<script>try{
+  var m = localStorage.getItem("fuel-log.theme");
+  var a = localStorage.getItem("fuel-log.themeActual");
+  if(m === "dark" || m === "light") a = m;
+  if(a !== "dark" && a !== "light") a = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", a);
+}catch(e){}</script>
+<title>Топливо — журнал заправок</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Топливо">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9ebe4">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d100d">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="pwa.css">
+</head>
+<body>
+<div class="shell">
+  <h1 class="sr-only">Топливо — журнал заправок, расхода и расходов на автомобиль</h1>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 21V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v17"/><path d="M4 21h10"/>
+          <path d="M13 9h3a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-2-2"/>
+          <path d="M7 6h4v4H7z"/>
+        </svg>
+      </span>
+      <div>
+        <div class="brand-title">Топливо</div>
+        <div class="brand-sub" id="brandSub">журнал заправок и расхода</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="ghost" id="btnVehicle" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-3l2-5h12l2 5v3"/><path d="M4 16h16"/><circle cx="7.5" cy="17.5" r="1.6"/><circle cx="16.5" cy="17.5" r="1.6"/><path d="M6 8h12"/></svg>
+        Авто
+      </button>
+      <button class="ghost" id="btnExpenses" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg>
+        Расходы
+      </button>
+      <button class="ghost" id="btnReminders" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        Сроки
+      </button>
+      <button class="ghost" id="btnHelp" type="button">Как писать</button>
+      <button class="ghost gear" id="btnSettings" type="button" aria-label="Настройки приложения">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="banner" id="demoBanner" hidden>
+    <span>Показаны демонстрационные заправки — чтобы дашборд не был пустым. Свои данные добавляйте кнопкой «+».</span>
+    <button type="button" id="btnClearDemo">Удалить примеры</button>
+  </div>
+
+  <div class="banner err" id="storageBanner" hidden></div>
+
+  <div class="banner" id="reminderBanner" hidden></div>
+
+  <div class="year-banner" id="yearBanner" hidden>
+    <button class="year-banner-main" type="button" id="yearBannerOpen">
+      <span class="year-banner-ico" aria-hidden="true">✦</span>
+      <span class="year-banner-text" id="yearBannerText">Мой год на дороге</span>
+    </button>
+    <span class="year-banner-go" aria-hidden="true">Смотреть</span>
+    <button class="year-banner-x" type="button" id="yearBannerHide" aria-label="Скрыть">×</button>
+  </div>
+
+  <div class="grid">
+    <div class="col-main">
+      <div id="dashAlt" hidden></div>
+      <div id="dashClassic">
+      <section class="panel hero" aria-labelledby="heroLabel">
+        <div class="hero-copy">
+          <div class="eyebrow" id="heroLabel">Средний расход</div>
+          <div class="hero-value">
+            <span class="big num" id="kpiConsumption">—</span>
+            <span class="unit" id="kpiConsumptionUnit">л / 100 км</span>
+          </div>
+          <div class="hero-meta">
+            <span class="pill" id="consumptionDelta">нет данных</span>
+            <span id="methodNote">по методу полного бака</span>
+          </div>
+          <div class="tankline" id="tankLine" hidden>
+            <div class="tankline-row">
+              <span id="tankNow">В баке ≈ 0 л</span>
+              <span id="tankRange"></span>
+            </div>
+            <div class="tankbar">
+              <i id="tankFill" style="width:0%"></i>
+              <span class="tankmark" id="tankMark" style="left:88%"></span>
+            </div>
+          </div>
+          <div class="tankline" id="tankLine2" hidden>
+            <div class="tankline-row">
+              <span id="tankNow2">Второй бак ≈ 0</span>
+              <span id="tankRange2"></span>
+            </div>
+            <div class="tankbar">
+              <i id="tankFill2" style="width:0%"></i>
+              <span class="tankmark" id="tankMark2" style="left:88%"></span>
+            </div>
+          </div>
+          <div class="hero-fuels" id="fuelLegend" hidden></div>
+        </div>
+        <div class="hero-gauge" id="gauge"></div>
+      </section>
+
+      <div class="kpi-grid">
+        <div class="panel kpi">
+          <span class="kpi-label">Пробег</span>
+          <span class="kpi-value num"><span id="kpiDistance">—</span><span class="u">км</span></span>
+          <span class="kpi-sub" id="kpiDistanceSub">—</span>
+        </div>
+        <div class="panel kpi">
+          <span class="kpi-label">Залито</span>
+          <span class="kpi-value num"><span id="kpiVolume">—</span><span class="u" id="kpiVolumeUnit">л</span></span>
+          <span class="kpi-sub" id="kpiFills">0 заправок</span>
+        </div>
+        <div class="panel kpi">
+          <span class="kpi-label">Расходы</span>
+          <span class="kpi-value num"><span id="kpiCost">—</span><span class="u">₽</span></span>
+          <span class="kpi-sub" id="kpiCostSub">—</span>
+        </div>
+        <div class="panel kpi">
+          <span class="kpi-label">Цена километра</span>
+          <span class="kpi-value num"><span id="kpiPerKm">—</span><span class="u">₽/км</span></span>
+          <span class="kpi-sub" id="kpiPriceSub">—</span>
+        </div>
+      </div>
+
+      <div class="basis-note" id="basisNote"></div>
+
+      <section class="panel own-panel">
+        <div class="panel-head">
+          <h2>Стоимость владения</h2>
+          <button class="ghost" type="button" id="btnAddExpense">+ Расход</button>
+        </div>
+        <div class="set-row"><span>Всего за период</span><b id="ownTotal">—</b></div>
+        <div class="set-row"><span>На километр</span><b id="ownPerKm">—</b></div>
+        <div class="set-row"><span>В месяц</span><b id="ownPerMonth">—</b></div>
+        <div class="set-row"><span>Кроме топлива</span><b id="ownOther">—</b></div>
+        <div class="breakdown" id="ownBreakdown"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Динамика</h2>
+          <div class="seg" role="group" aria-label="Что показывать на графике">
+            <button type="button" data-mode="consumption" aria-pressed="true">Расход</button>
+            <button type="button" data-mode="price" aria-pressed="false">Цена</button>
+            <button type="button" data-mode="odo" aria-pressed="false">Пробег</button>
+            <button type="button" data-mode="check" aria-pressed="false">Чек</button>
+          </div>
+        </div>
+        <div class="chart" id="chartMain"></div>
+        <div class="chart-foot" id="chartFoot"></div>
+      </section>
+
+      <div class="split">
+        <section class="panel">
+          <div class="panel-head"><h2>Расходы по месяцам</h2></div>
+          <div class="chart small" id="chartMonths"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>По видам топлива</h2></div>
+          <div class="breakdown" id="fuelBreakdown"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Заправки</h2>
+          <span class="aside-note" id="tableNote"></span>
+        </div>
+        <input type="search" id="tableSearch" class="search-input" placeholder="Поиск: дата, топливо, сумма, пробег">
+        <div class="table-wrap" id="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Дата</th>
+                <th scope="col" class="ta-r">Пробег</th>
+                <th scope="col" class="ta-r">Δ км</th>
+                <th scope="col" class="ta-r">Объём</th>
+                <th scope="col">Топливо</th>
+                <th scope="col">Бак</th>
+                <th scope="col" class="ta-r">Цена</th>
+                <th scope="col" class="ta-r">Сумма</th>
+                <th scope="col" class="ta-r">Расход</th>
+                <th scope="col" aria-label="Действия"></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="emptyState" hidden>
+          <b>Записей пока нет</b>
+          Нажмите «+» в правом нижнем углу и введите пробег, объём, топливо и цену.
+        </div>
+      </section>
+      </div>
+      <footer class="donate-foot">
+        <p class="donate-note">Приложение бесплатное, но его развитие и создание нового контента возможны благодаря поддержке сообщества. Если вам нравится то, что вы делаете, вы можете поддержать автора — это добровольный жест благодарности</p>
+        <button class="donate-btn" type="button" id="donateBtnMain">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.4 4 9.9A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9c0 5.5-8 10.6-8 10.6z"/></svg>
+          Поддержать проект
+        </button>
+      </footer>
+    </div>
+
+  </div>
+</div>
+
+<button class="fab" id="fab" type="button" aria-label="Добавить заправку, удержание — голос">+</button>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="sheet-wrap" id="sheetWrap" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">Новая заправка</h2>
+      <button class="icon-btn" type="button" id="sheetClose" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="wiz-dots" id="wizDots"></div>
+    <div class="wiz-body" id="wizBody"></div>
+    <div class="wiz-foot">
+      <button class="ghost" type="button" id="wizBack">Назад</button>
+      <button class="primary" type="button" id="wizNext">Далее</button>
+    </div>
+  </div>
+</div>
+
+<div class="rec" id="rec" hidden>
+  <div class="rec-card">
+    <span class="rec-dot"></span>
+    <div class="rec-title">Говорите…</div>
+    <div class="rec-text" id="recText"></div>
+    <div class="rec-hint">Отпустите «+», чтобы закончить</div>
+  </div>
+</div>
+
+<div class="screen" id="settingsScreen" hidden>
+  <div class="screen-head">
+    <button class="icon-btn" type="button" id="settingsBack" aria-label="Назад">←</button>
+    <h2>Настройки</h2>
+  </div>
+  <div class="screen-body">
+    <section class="set-block">
+      <h3>Оформление</h3>
+      <div class="set-row"><label for="themeSelect">Тема</label>
+        <select id="themeSelect">
+          <option value="auto">Как в системе</option>
+          <option value="light">Светлая</option>
+          <option value="dark">Тёмная</option>
+        </select>
+      </div>
+      <div class="set-row"><label for="styleSelect">Главный экран</label>
+        <select id="styleSelect" aria-describedby="styleDesc"></select>
+      </div>
+      <p class="set-sub" id="styleDesc"></p>
+    </section>
+
+    <section class="set-block">
+      <h3>Напоминания</h3>
+      <label class="set-toggle">
+        <span>Уведомления о напоминаниях</span>
+        <input type="checkbox" id="notifyToggle" role="switch" aria-describedby="notifyNote">
+        <span class="set-switch" aria-hidden="true"></span>
+      </label>
+      <p class="set-sub" id="notifyNote">ТО, страховка и налог — в том числе при закрытом приложении. По пробегу — при открытии приложения и после записи пробега.</p>
+    </section>
+
+    <section class="set-block">
+      <h3>Отчёты</h3>
+      <div class="set-row"><label for="reportPeriod">Период</label>
+        <select id="reportPeriod">
+          <option value="month">Текущий месяц</option>
+          <option value="year">Текущий год</option>
+          <option value="all">Всё время</option>
+        </select>
+      </div>
+      <div class="set-actions">
+        <button class="set-action" type="button" id="btnYear">
+          <span class="set-action-main">Мой год на дороге</span>
+          <span class="set-action-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="set-action" type="button" id="btnPdf">
+          <span class="set-action-main">PDF-отчёт<small>Системный диалог печати → «Сохранить как PDF»</small></span>
+          <span class="set-action-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="set-block">
+      <h3>Данные</h3>
+      <label class="set-toggle">
+        <span>Автокопия в Downloads</span>
+        <input type="checkbox" id="autoBackupToggle" role="switch" aria-describedby="autoBackupNote">
+        <span class="set-switch" aria-hidden="true"></span>
+      </label>
+      <p class="set-sub" id="autoBackupNote">Раз в день при первом изменении: <b>fuel-log-ГГГГ-ММ-ДД.json</b> в папке Downloads/Топливо.</p>
+      <div class="set-actions">
+        <button class="set-action" type="button" id="btnDataBackupOpen" aria-haspopup="dialog">
+          <span class="set-action-main">Резервная копия и экспорт</span>
+          <span class="set-action-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="set-action" type="button" id="btnDataImportOpen" aria-haspopup="dialog">
+          <span class="set-action-main">Импорт и восстановление</span>
+          <span class="set-action-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="set-action" type="button" id="btnShowLog">
+          <span class="set-action-main">Лог телефона</span>
+          <span class="log-meta" id="logMeta"></span>
+        </button>
+        <button class="set-action" type="button" id="btnUndo">
+          <span class="set-action-main">Отменить последнюю запись</span>
+        </button>
+        <button class="set-action danger" type="button" id="btnReset">
+          <span class="set-action-main">Сбросить всё</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="set-block">
+      <h3>О приложении</h3>
+      <div class="set-row"><span>Версия</span>
+        <span class="set-version"><b id="appVersion">—</b>
+          <button class="ghost set-mini" type="button" id="btnUpdate">Проверить обновление</button>
+        </span>
+      </div>
+      <div class="set-actions">
+        <button class="set-action" type="button" id="btnChangelogOpen" aria-haspopup="dialog">
+          <span class="set-action-main">Что нового</span>
+          <span class="set-action-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="set-action" type="button" id="btnPrivacy">
+          <span class="set-action-main">Политика конфиденциальности</span>
+          <span class="set-action-arrow" aria-hidden="true">›</span>
+        </button>
+        <div class="set-info"><span>Связь</span><b>nurv_ad@mail.ru</b></div>
+      </div>
+    </section>
+
+    <input type="file" id="fileImport" accept=".json,application/json,.txt,text/plain" aria-label="Файл резервной копии для импорта" hidden>
+    <input type="file" id="fileImportCsv" accept=".csv,.txt,text/csv,text/plain" aria-label="CSV-файл заправок для импорта" hidden>
+    <input type="file" id="fileRestore" accept=".json,application/json" aria-label="Файл резервной копии для восстановления" hidden>
+
+    <footer class="donate-foot">
+      <p class="donate-note">Приложение бесплатное, но его развитие и создание нового контента возможны благодаря поддержке сообщества. Если вам нравится то, что вы делаете, вы можете поддержать автора — это добровольный жест благодарности</p>
+      <button class="donate-btn" type="button" id="donateBtnSettings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.4 4 9.9A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9c0 5.5-8 10.6-8 10.6z"/></svg>
+        Поддержать проект
+      </button>
+    </footer>
+  </div>
+</div>
+
+<dialog class="dialog set-sheet" id="dataBackupDialog" aria-labelledby="dataBackupTitle">
+  <div class="dialog-body">
+    <h3 id="dataBackupTitle">Резервная копия и экспорт</h3>
+    <div class="set-actions">
+      <button class="set-action" type="button" id="btnBackupNow">
+        <span class="set-action-main">Сохранить копию сейчас<small>В папку Downloads/Топливо</small></span>
+      </button>
+      <button class="set-action" type="button" id="btnJsonExport">
+        <span class="set-action-main">Экспорт JSON<small>Полная резервная копия всех авто</small></span>
+      </button>
+      <button class="set-action" type="button" id="btnCsvExport">
+        <span class="set-action-main">Экспорт CSV<small>Для таблиц: «;», UTF-8 с BOM</small></span>
+      </button>
+      <button class="set-action" type="button" id="btnXlsExport">
+        <span class="set-action-main">Экспорт Excel<small>Для Excel и LibreOffice</small></span>
+      </button>
+      <button class="set-action" type="button" id="btnCloudBackup">
+        <span class="set-action-main">Копия в облако<small>Google Диск, Яндекс и др.</small></span>
+      </button>
+      <button class="set-action" type="button" id="btnCloudShare">
+        <span class="set-action-main">Поделиться в облако<small>Системное меню «Поделиться»</small></span>
+      </button>
+    </div>
+    <p class="dialog-note">Экспорт охватывает весь автопарк; первая колонка — «автомобиль». Копия в облако сохраняется в ваше личное хранилище: приложение не имеет доступа к вашим аккаунтам и не использует свои серверы.</p>
+    <div class="dialog-actions">
+      <button class="ghost" type="button" id="dataBackupClose">Закрыть</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog set-sheet" id="dataImportDialog" aria-labelledby="dataImportTitle">
+  <div class="dialog-body">
+    <h3 id="dataImportTitle">Импорт и восстановление</h3>
+    <div class="set-actions">
+      <button class="set-action" type="button" id="btnCloudRestore">
+        <span class="set-action-main">Восстановить из резервной копии<small>Выбрать файл .json из вашего хранилища</small></span>
+      </button>
+      <button class="set-action" type="button" id="btnImport">
+        <span class="set-action-main">Импорт JSON<small>Добавить записи из файла</small></span>
+      </button>
+      <button class="set-action" type="button" id="btnImportCsv">
+        <span class="set-action-main">Импорт CSV<small>Дата; пробег; объём; топливо; полный бак; сумма; АЗС</small></span>
+      </button>
+    </div>
+    <p class="dialog-note">Восстановление заменяет текущие данные. Импорт JSON и CSV добавляет записи, дубликаты пропускаются.</p>
+    <div class="dialog-actions">
+      <button class="ghost" type="button" id="dataImportClose">Закрыть</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog set-sheet" id="changelogDialog" aria-labelledby="changelogTitle">
+  <div class="dialog-body">
+    <h3 id="changelogTitle">Что нового</h3>
+    <ul class="changelog" id="changelog"></ul>
+    <div class="dialog-actions">
+      <button class="ghost" type="button" id="changelogClose">Закрыть</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="editDialog" aria-labelledby="editTitle">
+  <form method="dialog" id="editForm">
+    <h3 id="editTitle">Изменить заправку</h3>
+    <label>Дата<input type="date" name="date" required></label>
+    <div class="two">
+      <label>Пробег, км<input type="number" name="odo" step="1" min="0" inputmode="numeric"></label>
+      <label>Объём<input type="number" name="vol" step="0.01" min="0.1" required></label>
+    </div>
+    <div class="two">
+      <label>Топливо
+        <select name="fuel">
+          <option>АИ-92</option><option>АИ-95</option><option>АИ-G95</option>
+          <option>АИ-98</option><option>АИ-G100</option><option>ДТ</option><option>Газ</option>
+          <option>КВт·ч</option>
+        </select>
+      </label>
+      <label>Сумма, ₽<input type="number" name="cost" step="0.01" min="0"></label>
+    </div>
+    <label>АЗС<input type="text" name="station" maxlength="40" placeholder="Лукойл, М-4"></label>
+    <div class="two">
+      <label>Второе топливо
+        <select name="fuel2">
+          <option value="">Нет</option>
+          <option>АИ-92</option><option>АИ-95</option><option>АИ-G95</option>
+          <option>АИ-98</option><option>АИ-G100</option><option>ДТ</option><option>Газ</option>
+          <option>КВт·ч</option>
+        </select>
+      </label>
+      <label>Объём второго<input type="number" name="vol2" step="0.01" min="0"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="full"> Полный бак</label>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="editCancel">Отмена</button>
+      <button type="submit" class="primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="vehicleDialog" aria-labelledby="vehicleTitle">
+  <form method="dialog" id="vehicleForm">
+    <h3 id="vehicleTitle">Автомобиль</h3>
+    <label>Название<input type="text" name="name" maxlength="40" placeholder="Мой автомобиль"></label>
+    <label>Модель<input type="text" name="model" maxlength="60" placeholder="Марка и модель"></label>
+    <div class="two">
+      <label>Основное топливо
+        <select name="fuel">
+          <option>АИ-92</option><option>АИ-95</option><option>АИ-G95</option>
+          <option>АИ-98</option><option>АИ-G100</option><option>ДТ</option><option>Газ</option>
+          <option>КВт·ч</option>
+        </select>
+      </label>
+      <label>Второе топливо
+        <select name="fuel2">
+          <option value="">Нет</option>
+          <option>АИ-92</option><option>АИ-95</option><option>АИ-G95</option>
+          <option>АИ-98</option><option>АИ-G100</option><option>ДТ</option><option>Газ</option>
+          <option>КВт·ч</option>
+        </select>
+      </label>
+    </div>
+    <div class="two">
+      <label><span id="tankLabel">Бак по паспорту, л</span><input type="number" name="tank" min="0" max="300" step="0.5"></label>
+      <label>После отсечки, л<input type="number" name="extra" min="0" max="60" step="0.5"></label>
+    </div>
+    <label><span id="tank2Label">Ёмкость второго топлива, л</span><input type="number" name="tank2" min="0" max="300" step="0.5" value="0"></label>
+    <label id="ratioRow">Коэффициент: 1 л второго = K л основного
+      <input type="number" name="ratio" inputmode="decimal" min="0.3" max="3" step="0.05" value="1">
+    </label>
+    <p class="dialog-note" id="vehicleNote">Основное топливо: до 68 л под пробку.</p>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="vehicleCancel">Отмена</button>
+      <button type="submit" class="primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="garageDialog" aria-labelledby="garageTitle">
+  <div class="dialog-body">
+    <h3 id="garageTitle">Мои авто</h3>
+    <p class="garage-note">Нажмите на авто, чтобы переключиться. Записи, графики и бак считаются по выбранной машине.</p>
+    <div class="garage-list" id="garageList"></div>
+    <button class="ghost wide" type="button" id="garageAdd">+ Добавить авто</button>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="garageEdit">Изменить</button>
+      <button type="button" class="ghost danger" id="garageDelete">Удалить</button>
+      <button type="button" class="primary" id="garageDone">Готово</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="reminderDialog" aria-labelledby="reminderTitle">
+  <form method="dialog" id="reminderForm">
+    <h3 id="reminderTitle">Новое напоминание</h3>
+    <label>Название<input type="text" name="title" maxlength="80" placeholder="Замена масла" required></label>
+    <div class="two">
+      <label>Тип<select name="type"></select></label>
+      <label>Срок, дата<input type="date" name="dueDate"></label>
+    </div>
+    <div class="two">
+      <label>Пробег, км<input type="number" name="dueOdo" step="1" min="0" inputmode="numeric"></label>
+      <label>Повтор, мес<input type="number" name="everyMonths" step="1" min="0" inputmode="numeric"></label>
+    </div>
+    <label>Повтор, км<input type="number" name="everyKm" step="1" min="0" inputmode="numeric"></label>
+    <p class="set-note">Если срок не указан, а повтор задан, отсчёт идёт от сегодняшнего дня и обновляется кнопкой «Готово».</p>
+    <label>Заметка<input type="text" name="note" maxlength="200"></label>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="reminderCancel">Отмена</button>
+      <button type="submit" class="primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="screen" id="remindersScreen" hidden>
+  <div class="screen-head">
+    <button class="icon-btn" type="button" id="remindersBack" aria-label="Назад">←</button>
+    <h2>Сроки и напоминания</h2>
+  </div>
+  <div class="screen-body">
+    <section class="set-block">
+      <h3>Ближайшее</h3>
+      <div id="remindersList"></div>
+      <button class="primary wide" type="button" id="reminderAdd">+ Добавить напоминание</button>
+    </section>
+    <section class="set-block">
+      <h3>Как это работает</h3>
+      <p class="set-note">Укажите дату и/или пробег. Приложение предупредит на главной, когда срок подойдёт. Кнопка «Готово» сдвигает срок по периодичности.</p>
+    </section>
+    <footer class="donate-foot">
+      <p class="donate-note">Приложение бесплатное, но его развитие и создание нового контента возможны благодаря поддержке сообщества. Если вам нравится то, что вы делаете, вы можете поддержать автора — это добровольный жест благодарности</p>
+      <button class="donate-btn" type="button" id="donateBtnReminders">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.4 4 9.9A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9c0 5.5-8 10.6-8 10.6z"/></svg>
+        Поддержать проект
+      </button>
+    </footer>
+  </div>
+</div>
+
+<div class="screen" id="expensesScreen" hidden>
+  <div class="screen-head">
+    <button class="icon-btn" type="button" id="expensesBack" aria-label="Назад">←</button>
+    <h2>Расходы</h2>
+  </div>
+  <div class="screen-body">
+    <section class="set-block">
+      <h3>Итого</h3>
+      <div class="set-row"><span>Всего кроме топлива</span><b id="expTotal">—</b></div>
+      <div class="set-row"><span>Записей</span><b id="expCount">0</b></div>
+      <button class="primary wide" type="button" id="expAdd">+ Добавить расход</button>
+    </section>
+    <section class="set-block">
+      <h3>По категориям</h3>
+      <div class="breakdown" id="expBreakdown"></div>
+    </section>
+    <section class="set-block">
+      <h3>Записи</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Дата</th><th>Категория</th><th class="ta-r">Сумма</th><th aria-label="Действия"></th></tr></thead>
+          <tbody id="expTableBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="expEmpty" hidden><b>Расходов пока нет</b>Добавьте ТО, ремонт, страховку и другие траты.</div>
+    </section>
+    <footer class="donate-foot">
+      <p class="donate-note">Приложение бесплатное, но его развитие и создание нового контента возможны благодаря поддержке сообщества. Если вам нравится то, что вы делаете, вы можете поддержать автора — это добровольный жест благодарности</p>
+      <button class="donate-btn" type="button" id="donateBtnExpenses">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.4 4 9.9A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9c0 5.5-8 10.6-8 10.6z"/></svg>
+        Поддержать проект
+      </button>
+    </footer>
+  </div>
+</div>
+
+<dialog class="dialog" id="expenseDialog" aria-labelledby="expenseTitle">
+  <form method="dialog" id="expenseForm">
+    <h3 id="expenseTitle">Новый расход</h3>
+    <label>Дата<input type="date" name="date" required></label>
+    <div class="two">
+      <label>Категория<select name="category"></select></label>
+      <label>Сумма, ₽<input type="number" name="amount" step="0.01" min="0.01" required inputmode="decimal"></label>
+    </div>
+    <label>Пробег, км (необязательно)<input type="number" name="odo" step="1" min="0" inputmode="numeric"></label>
+    <label>Заметка<input type="text" name="note" maxlength="200" placeholder="Например: масло, фильтр"></label>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="expenseCancel">Отмена</button>
+      <button type="submit" class="primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="donate-sheet" id="donateDialog" tabindex="-1" aria-labelledby="donateTitle">
+  <div class="donate-head">
+    <h3 id="donateTitle">Поддержать автора</h3>
+    <button class="icon-btn" type="button" id="donateClose" aria-label="Закрыть">✕</button>
+  </div>
+  <p class="donate-sub">Сумму задаёте в банке перед подтверждением. Приложение платёж не проводит.</p>
+  <button class="donate-sbp" type="button" id="donatePay">
+    <span class="dm">₽</span>
+    <span class="dw"><b>Перевести автору</b><small>Откроется Сбербанк: перевод по номеру телефона</small></span>
+    <span class="da">→</span>
+  </button>
+  <p class="donate-legal">Перевод идёт напрямую между вами и автором. Приложение не получает и не хранит данные карты. Поддержка добровольная и ничего не меняет в работе приложения.</p>
+</dialog>
+
+<dialog class="dialog" id="privacyDialog" aria-labelledby="privacyTitle">
+  <div class="dialog-body">
+    <h3 id="privacyTitle">Политика конфиденциальности</h3>
+    <div class="policy">
+      <p><b>Дата редакции:</b> 16.12.2026. <b>Ответственный за обработку:</b> автор приложения «Топливо», контакт <b>nurv_ad@mail.ru</b>.</p>
+      <p><b>1. Какие данные обрабатываются.</b> Записи о заправках (дата, пробег, литры, марка топлива, сумма), дополнительные расходы, напоминания, названия и параметры автомобилей, фотография чека (если пользователь её добавил), а также служебный журнал приложения.</p>
+      <p><b>2. Где хранятся данные.</b> Все перечисленные данные хранятся только на устройстве пользователя: в локальном хранилище браузера (IndexedDB и localStorage) внутри приложения. Приложение не отправляет журнал на сервер разработчика и не синхронизирует его между устройствами.</p>
+      <p><b>3. Резервные копии.</b> Копия журнала создаётся только по действию пользователя или при включённой им автокопии. Файл сохраняется в память устройства, в том числе в папку Downloads, и остаётся под контролем пользователя.</p>
+      <p><b>3.1. Резервное копирование в облако.</b> Функция резервного копирования в облако использует исключительно системные механизмы Android (Storage Access Framework). Разработчик не получает, не хранит и не имеет технической возможности прочитать файлы, которые вы сохраняете в свои личные облачные аккаунты.</p>
+      <p><b>4. Голосовой ввод.</b> При удержании кнопки «+» приложение записывает голос и передаёт его системному распознавателю речи Android (выбранному в настройках устройства). Аудио может обрабатываться поставщиком этого сервиса по его правилам; приложение получает только распознанный текст и не хранит аудиозапись. Текст распознанной фразы не записывается в журнал приложения.</p>
+      <p><b>5. Фото чека.</b> Снимок делается камерой или выбирается из файлов по желанию пользователя, сжимается на устройстве и хранится в записи журнала. Фото не покидает устройство, если пользователь сам не экспортирует журнал.</p>
+      <p><b>6. Журнал приложения.</b> Технический журнал хранится локально и содержит версию приложения, действия пользователя и сообщения об ошибках без распознанного текста. Журнал отправляется разработчику только по явному действию пользователя — кнопкой «Отправить админу» — и только на адрес <b>nurv_ad@mail.ru</b>.</p>
+      <p><b>7. Разрешения.</b> Микрофон — для голосового ввода. Камера и выбор файлов — для фотографии чека. Интернет — для проверки обновлений или открытия карточки приложения в RuStore. Запись в Downloads на Android 9 и ниже — только для резервной копии, если пользователь включил автокопию. При отказе в разрешении приложение продолжает работать, а для фото доступен выбор файла.</p>
+      <p><b>8. Передача третьим лицам.</b> Приложение не содержит рекламных и аналитических SDK и не продаёт данные. Данные могут обрабатываться только системными сервисами устройства (распознавание речи, файловый менеджер, камера, почтовое приложение) в объёме, необходимом для выбранного пользователем действия.</p>
+      <p><b>9. Срок хранения и удаление.</b> Данные хранятся до удаления пользователем. Отдельные записи удаляются кнопкой удаления, все данные — кнопкой «Сбросить всё» в настройках; удаление приложения также удаляет локальные данные. Резервные копии в Downloads нужно удалить отдельно средствами устройства.</p>
+      <p><b>10. Изменения.</b> Актуальная редакция политики доступна в приложении в разделе «Настройки → О приложении» и по ссылке в карточке приложения в RuStore. Вопросы по обработке данных — на <b>nurv_ad@mail.ru</b>.</p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="primary" id="privacyClose">Понятно</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="year-sheet" id="yearDialog" tabindex="-1" aria-labelledby="yearTitle">
+  <div class="year-head">
+    <button class="icon-btn" type="button" id="yearBack" aria-label="Закрыть">←</button>
+    <div>
+      <h2 id="yearTitle">Мой год на дороге</h2>
+      <div class="year-period" id="yearPeriod">итоги года</div>
+    </div>
+    <span class="year-badge" id="yearBadge">—</span>
+  </div>
+
+  <div class="year-layout">
+    <section class="ny-card" id="nyCard" aria-label="Итоги года: заправки, литры, деньги">
+      <canvas id="yearSnow" aria-hidden="true"></canvas>
+      <div class="year-garland" id="yearGarland" aria-hidden="true"></div>
+      <div class="ny-top">
+        <span class="ny-eyebrow"><span id="yearEyebrow">—</span> · год на дороге</span>
+        <span class="ny-star" aria-hidden="true">✦</span>
+      </div>
+      <div class="ny-figures">
+        <div class="ny-fig"><b id="yearFills">0</b><span>заправок</span></div>
+        <div class="ny-fig"><b id="yearLitres">0</b><span id="yearLitresLabel">литров</span></div>
+        <div class="ny-fig"><b><span id="yearMoney">0</span><span class="unit">₽</span></b><span>потрачено</span></div>
+      </div>
+      <div class="ny-wish">
+        <div class="ny-wish-line">Зелёного света</div>
+        <div class="ny-wish-line">и свободных дорог</div>
+        <div class="ny-wish-sign">С Новым годом!</div>
+      </div>
+    </section>
+
+    <section class="year-stats" id="yearStats" aria-label="Подробности года">
+      <div class="year-tile"><div class="k">Пробег</div>
+        <div class="v"><span id="yearDist">—</span> <small>км</small></div>
+        <div class="d" id="yearDistSub">по заправкам</div></div>
+      <div class="year-tile"><div class="k">Средний расход</div>
+        <div class="v"><span id="yearAvg">—</span> <small id="yearAvgUnit">л/100 км</small></div>
+        <div class="d" id="yearAvgSub">по полным бакам</div></div>
+      <div class="year-tile"><div class="k">Средний чек</div>
+        <div class="v"><span id="yearCheck">—</span> <small>₽</small></div>
+        <div class="d">за заправку</div></div>
+      <div class="year-tile"><div class="k">Самый дорогой месяц</div>
+        <div class="v" id="yearMonth">—</div>
+        <div class="d" id="yearMonthSub">—</div></div>
+      <div class="year-tile"><div class="k">Лучший отрезок</div>
+        <div class="v"><span id="yearBest">—</span> <small id="yearBestUnit">л/100</small></div>
+        <div class="d" id="yearBestSub">—</div></div>
+      <div class="year-tile"><div class="k">Цена километра</div>
+        <div class="v"><span id="yearPerKm">—</span> <small>₽/км</small></div>
+        <div class="d" id="yearPerKmSub">топливо + расходы</div></div>
+      <div class="year-tile" id="yearEnergyTile" hidden><div class="k">Электричество</div>
+        <div class="v"><span id="yearEnergy">—</span> <small>кВт·ч</small></div>
+        <div class="d">заряд за год</div></div>
+    </section>
+  </div>
+
+  <div class="year-switch" id="yearSwitch" role="group" aria-label="Год"></div>
+
+  <p class="year-empty" id="yearEmpty" hidden>За этот год записей нет. Выберите другой год.</p>
+
+  <div class="year-actions">
+    <button class="primary wide" type="button" id="yearShare">Поделиться картинкой</button>
+    <button class="ghost wide" type="button" id="yearSave">Сохранить в файл</button>
+    <button class="ghost wide" type="button" id="yearClose">Закрыть</button>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="voiceAnswerDialog" aria-labelledby="voiceAnswerTitle">
+  <div class="dialog-body">
+    <h3 id="voiceAnswerTitle">Ответ</h3>
+    <p class="dialog-note" id="voiceAnswerText"></p>
+    <div class="dialog-actions">
+      <button type="button" class="primary" id="voiceAnswerClose">Понятно</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="updateDialog" aria-labelledby="updateTitle">
+  <div class="dialog-body">
+    <h3 id="updateTitle">Обновление</h3>
+    <p class="dialog-note" id="updateText"></p>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="updateCancel">Позже</button>
+      <button type="button" class="primary" id="updateInstall">Скачать и установить</button>
+    </div>
+  </div>
+</dialog>
+<dialog class="dialog" id="safRestoreDialog" aria-labelledby="safRestoreTitle">
+  <div class="dialog-body">
+    <h3 id="safRestoreTitle">Восстановить из резервной копии</h3>
+    <p class="dialog-note" id="safRestoreText">Восстановление из резервной копии заменит все текущие записи в приложении. Продолжить?</p>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="safRestoreCancel">Отмена</button>
+      <button type="button" class="primary" id="safRestoreConfirm">Заменить</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="safErrorDialog" aria-labelledby="safErrorTitle">
+  <div class="dialog-body">
+    <h3 id="safErrorTitle">Ошибка</h3>
+    <p class="dialog-note" id="safErrorText"></p>
+    <div class="dialog-actions">
+      <button type="button" class="primary" id="safErrorClose">Понятно</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="keyMigrationDialog" aria-labelledby="keyMigrationTitle">
+  <div class="dialog-body">
+    <h3 id="keyMigrationTitle">Смена ключа подписи</h3>
+    <p class="dialog-note">В версии 2.0 приложение будет подписано новым ключом. Обновление «поверх» не установится.</p>
+    <p class="dialog-note">1. Экспортируйте данные кнопкой ниже.<br>2. Удалите приложение.<br>3. Установите 2.0 и импортируйте файл из резервной копии.</p>
+    <p class="dialog-note"><b>Без экспорта записи будут потеряны.</b></p>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" id="keyMigrationLater">Позже</button>
+      <button type="button" class="primary" id="keyMigrationExport">Экспортировать данные</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="logDialog" aria-labelledby="logTitle">
+  <div class="dialog-body">
+    <h3 id="logTitle">Лог телефона</h3>
+    <pre class="log-view" id="logText"></pre>
+    <div class="dialog-actions log-actions">
+      <button type="button" class="ghost" id="logCopy">Скопировать</button>
+      <button type="button" class="ghost" id="logShare">Поделиться</button>
+      <button type="button" class="ghost" id="logClear">Очистить</button>
+      <button type="button" class="primary" id="logMail">Отправить админу</button>
+      <button type="button" class="ghost" id="logClose">Закрыть</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="photoDialog" aria-labelledby="photoTitle">
+  <div class="dialog-body">
+    <h3 id="photoTitle">Фото чека</h3>
+    <img class="photo-view" id="photoImage" alt="Фото чека">
+    <div class="dialog-actions">
+      <button type="button" class="primary" id="photoClose">Закрыть</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="onboardingDialog" aria-labelledby="onboardingTitle">
+  <div class="dialog-body">
+    <h3 id="onboardingTitle">Добро пожаловать в «Топливо»</h3>
+    <p class="garage-note">Это журнал заправок. Данные хранятся только на телефоне. Если вы перешли с другого устройства или переустанавливали приложение — восстановите журнал из файла резервной копии.</p>
+    <button class="primary wide" type="button" id="onboardRestore">Восстановить из файла</button>
+    <button class="ghost wide" type="button" id="onboardStart">Начать с нуля</button>
+    <p class="set-note">Резервную копию можно сохранить в настройках: «Данные» → «Резервная копия и экспорт».</p>
+  </div>
+</dialog>
+
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/parse.js"></script>
+<script src="js/analyze.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/report.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/entries.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/styles.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/wizard.js"></script>
+<script src="js/update.js"></script>
+<script src="js/import.js"></script>
+<script src="js/saf.js"></script>
+<script src="js/year.js"></script>
+<script src="js/widget.js"></script>
+<script src="js/notify.js"></script>
+<script src="js/events.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
