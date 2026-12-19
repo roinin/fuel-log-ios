@@ -5,15 +5,16 @@
    они лежат в IndexedDB/localStorage, кэш содержит только файлы приложения. */
 "use strict";
 
-var BUILD = "2.3.5-83593410b0";
+var BUILD = "2.3.5-069003ed30";
 var CACHE = "fuel-log-" + BUILD;
-var FILES = ["./", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "index.html", "js/analyze.js", "js/app.js", "js/charts.js", "js/config.js", "js/core.js", "js/dashboard.js", "js/entries.js", "js/events.js", "js/import.js", "js/main.js", "js/notify.js", "js/parse.js", "js/pwa.js", "js/report.js", "js/saf.js", "js/screens.js", "js/settings.js", "js/store-pwa.js", "js/store.js", "js/styles.js", "js/ui.js", "js/update.js", "js/voice.js", "js/widget.js", "js/wizard.js", "js/year.js", "manifest.webmanifest", "pwa.css", "styles.css"];
+var FILES = ["./", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function(ev){
   ev.waitUntil(
     caches.open(CACHE).then(function(cache){
-      /* cache: "reload" — мимо HTTP-кэша, чтобы не сохранить старый файл. */
-      return cache.addAll(FILES.map(function(f){ return new Request(f, {cache: "reload"}); }));
+      /* cache: "no-cache" — сверить с сервером, чтобы не сохранить старый файл,
+         но не скачивать заново то, что только что загрузила страница. */
+      return cache.addAll(FILES.map(function(f){ return new Request(f, {cache: "no-cache"}); }));
     }).then(function(){ return self.skipWaiting(); })
   );
 });
@@ -35,9 +36,9 @@ self.addEventListener("fetch", function(ev){
   if(url.origin !== self.location.origin) return; /* внешние адреса не трогаем */
 
   if(req.mode === "navigate"){
-    /* Любой переход внутри приложения — это index.html из кэша. */
+    /* Любой переход внутри приложения — это страница приложения из кэша. */
     ev.respondWith(
-      caches.match("index.html", {cacheName: CACHE}).then(function(hit){
+      caches.match("./", {cacheName: CACHE}).then(function(hit){
         return hit || fetch(req);
       })
     );
